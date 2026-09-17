@@ -26,6 +26,10 @@ FetchContent_Declare(
     AnyRPC
     GIT_REPOSITORY https://github.com/sgieseking/anyrpc.git
     GIT_TAG b1949b3d40849229055ae75cf5334b9d08579502 # master as of 2024-05-14
+    # Restore first so the patch applies cleanly when the step is re-run.
+    PATCH_COMMAND git checkout -- .
+            COMMAND git apply "${CMAKE_CURRENT_SOURCE_DIR}/cmake/patches/anyrpc-send-timeout.patch"
+    UPDATE_DISCONNECTED TRUE
 )
 FetchContent_MakeAvailable(AnyRPC)
 

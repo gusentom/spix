@@ -1,0 +1,35 @@
+diff --git a/src/connection.cpp b/src/connection.cpp
+index fb8f1bd..df0eeb9 100644
+--- a/src/connection.cpp
++++ b/src/connection.cpp
+@@ -300,6 +300,12 @@ bool Connection::ReadRequest()
+     return true;    // Continue monitoring this source
+ }
+ 
++// Without a timeout Send() gives up on the first partial write of the non-blocking
++// socket, truncating responses larger than the kernel's send buffer (~100 kB).
++// Only the sends get it: the socket's own timeout would also make every read wait
++// for it to expire, since Receive() reads until the buffer is full.
++static const int SendTimeoutMs = 5000;
++
+ bool Connection::WriteResponse()
+ {
+     // Try to write the response
+@@ -312,7 +318,7 @@ bool Connection::WriteResponse()
+     while (headerBytesWritten_ < header_.Length())
+     {
+         const char* buffer = header_.GetBuffer(resultBytesWritten_,bytesToSend);
+-        if (!socket_.Send(buffer, bytesToSend, bytesWritten))
++        if (!socket_.Send(buffer, bytesToSend, bytesWritten, SendTimeoutMs))
+         {
+             log_fatal("header write error " << socket_.GetLastError());
+             Initialize();
+@@ -329,7 +335,7 @@ bool Connection::WriteResponse()
+     while (resultBytesWritten_ < response_.Length())
+     {
+         const char* buffer = response_.GetBuffer(resultBytesWritten_,bytesToSend);
+-        if (!socket_.Send(buffer, bytesToSend, bytesWritten))
++        if (!socket_.Send(buffer, bytesToSend, bytesWritten, SendTimeoutMs))
+         {
+             log_fatal("result write error " << socket_.GetLastError());
+             Initialize();
